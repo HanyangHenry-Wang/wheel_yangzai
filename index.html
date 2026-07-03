@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>命运轮盘</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #241833;
+      --muted: #766981;
+      --line: #e6d8ef;
+      --paper: #fff8fb;
+      --panel: #ffffff;
+      --accent: #7a5cff;
+      --accent-2: #ff7aa8;
+      --gold: #f5c85a;
+      --blue: #75c8ff;
+      --violet: #9a7cff;
+      --shadow: 0 22px 70px rgba(60, 35, 91, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255, 211, 112, 0.34) 0 0.15rem, transparent 0.18rem),
+        radial-gradient(circle at 83% 18%, rgba(255, 255, 255, 0.9) 0 0.12rem, transparent 0.15rem),
+        radial-gradient(circle at 72% 78%, rgba(255, 214, 236, 0.95) 0 0.14rem, transparent 0.17rem),
+        radial-gradient(circle at 18% 76%, rgba(190, 234, 255, 0.9) 0 0.12rem, transparent 0.15rem),
+        radial-gradient(circle at 15% 18%, rgba(255, 217, 118, 0.28), transparent 21rem),
+        radial-gradient(circle at 82% 24%, rgba(158, 124, 255, 0.22), transparent 24rem),
+        radial-gradient(circle at 50% 100%, rgba(124, 216, 255, 0.18), transparent 26rem),
+        linear-gradient(135deg, #fff8fb 0%, #f3ecff 48%, #edf8ff 100%);
+      background-attachment: fixed;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    .app {
+      min-height: calc(100vh - 64px);
+      display: grid;
+      place-items: center;
+    }
+
+    .control-panel,
+    .wheel-panel {
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 248, 253, 0.78)),
+        radial-gradient(circle at 15% 20%, rgba(255, 230, 148, 0.24), transparent 18rem);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .control-panel {
+      width: min(720px, 100%);
+      border-radius: 8px;
+      padding: clamp(22px, 5vw, 44px);
+    }
+
+    .intro-hero {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .yangzai-stage {
+      position: relative;
+      min-height: 190px;
+      display: grid;
+      place-items: end center;
+    }
+
+    .yangzai {
+      position: relative;
+      width: 174px;
+      height: 184px;
+      animation: yangzaiFloat 3s ease-in-out infinite;
+    }
+
+    .yangzai.small {
+      width: 210px;
+      height: 188px;
+      animation-duration: 2.4s;
+    }
+
+    .yangzai-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: none;
+    }
+
+    .yangzai-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      filter: drop-shadow(0 12px 18px rgba(35, 27, 18, 0.12));
+    }
+
+    .yangzai.has-image .yangzai-img {
+      display: block;
+    }
+
+    .yangzai.has-image .yangzai-svg {
+      display: none;
+    }
+
+    .yangzai-line {
+      stroke: #21170f;
+      stroke-width: 6.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .yangzai-thin {
+      stroke: #21170f;
+      stroke-width: 4.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .shadow {
+      position: absolute;
+      bottom: 0;
+      width: 132px;
+      height: 18px;
+      background: rgba(35, 27, 18, 0.1);
+      border-radius: 50%;
+      filter: blur(1px);
+    }
+
+    .speech {
+      position: relative;
+      max-width: 360px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #fffdf8;
+      border: 2px solid #241b12;
+      box-shadow: 0 12px 24px rgba(35, 27, 18, 0.1);
+      line-height: 1.55;
+      font-weight: 800;
+    }
+
+    .speech::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 42px;
+      width: 20px;
+      height: 20px;
+      background: #fffdf8;
+      border-left: 2px solid #241b12;
+      border-bottom: 2px solid #241b12;
+      transform: rotate(45deg);
+    }
+
+    .wheel-mascot {
+      position: absolute;
+      left: 20px;
+      top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .wheel-mascot .speech {
+      max-width: min(330px, 44vw);
+      font-size: 1rem;
+      padding: 12px 14px;
+      transform: translateY(-42px);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(255, 245, 252, 0.94));
+      border-color: rgba(74, 44, 103, 0.72);
+      box-shadow:
+        0 12px 28px rgba(74, 44, 103, 0.16),
+        0 0 28px rgba(255, 220, 120, 0.22);
+    }
+
+    .wheel-mascot .speech::before {
+      top: 34px;
+    }
+
+    .yangzai.spinning {
+      animation: yangzaiCheer 420ms ease-in-out infinite alternate;
+    }
+
+    @keyframes yangzaiFloat {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    @keyframes yangzaiCheer {
+      from {
+        transform: translateY(0) rotate(-3deg);
+      }
+      to {
+        transform: translateY(-10px) rotate(3deg);
+      }
+    }
+
+    .wheel-panel {
+      position: relative;
+      min-height: 760px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 24px;
+      padding: 154px 28px 32px;
+    }
+
+    .wheel-panel::before {
+      content: "✦";
+      position: absolute;
+      right: 42px;
+      top: 46px;
+      color: rgba(245, 200, 90, 0.92);
+      font-size: 3rem;
+      text-shadow:
+        0 0 16px rgba(245, 200, 90, 0.75),
+        -64px 68px 0 rgba(154, 124, 255, 0.28),
+        -510px 410px 0 rgba(117, 200, 255, 0.34);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wheel-panel::after {
+      content: "✧";
+      position: absolute;
+      left: 54px;
+      bottom: 128px;
+      color: rgba(255, 122, 168, 0.72);
+      font-size: 2.3rem;
+      text-shadow:
+        0 0 14px rgba(255, 122, 168, 0.55),
+        520px -72px 0 rgba(245, 200, 90, 0.42),
+        410px -430px 0 rgba(117, 200, 255, 0.32);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wheel-screen {
+      width: min(760px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+
+    .is-hidden {
+      display: none;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5vw, 4.5rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdfa;
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 260px;
+      padding: 12px 14px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    input {
+      height: 42px;
+      padding: 0 12px;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(35, 113, 90, 0.14);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .wheel-actions {
+      justify-content: center;
+      margin-top: 0;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+      transform: none;
+    }
+
+    .primary {
+      color: #fff;
+      background: linear-gradient(135deg, #7a5cff, #ff7aa8);
+      box-shadow:
+        0 10px 22px rgba(122, 92, 255, 0.26),
+        0 0 18px rgba(255, 122, 168, 0.2);
+    }
+
+    .secondary {
+      color: var(--ink);
+      background: linear-gradient(135deg, #fff6c9, #f0e8ff);
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(74vw, 530px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .wheel-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -20px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0 58%, transparent 59%),
+        conic-gradient(from 8deg, #ffd4dd, #fff1a8, #b9eee6, #cab9f3, #bfe6ff, #ffd4dd);
+      box-shadow:
+        0 22px 42px rgba(49, 34, 24, 0.16),
+        0 0 42px rgba(154, 124, 255, 0.22),
+        0 0 66px rgba(245, 200, 90, 0.2),
+        inset 0 0 0 10px rgba(255, 255, 255, 0.82);
+      z-index: 0;
+    }
+
+    .wheel-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      border: 6px dotted rgba(126, 91, 158, 0.44);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 18px 24px rgba(22, 30, 26, 0.18));
+      transform: rotate(var(--rotation, 0deg));
+      transition: transform 4.2s cubic-bezier(0.13, 0.7, 0.08, 1);
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      width: 0;
+      height: 0;
+      border-left: 24px solid transparent;
+      border-right: 24px solid transparent;
+      border-top: 58px solid #ff7aa8;
+      filter: drop-shadow(0 8px 10px rgba(82, 24, 31, 0.2));
+      z-index: 5;
+    }
+
+    .pointer::after {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: -49px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff5b8;
+      box-shadow:
+        0 0 0 4px rgba(255, 255, 255, 0.6),
+        0 0 18px rgba(245, 200, 90, 0.85);
+    }
+
+    .center {
+      position: absolute;
+      width: 27%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 18px;
+      background: radial-gradient(circle at 35% 28%, #fff 0 22%, #f7e7ff 23% 62%, #ffe7ee 63% 100%);
+      border: 8px solid #fff1a8;
+      box-shadow:
+        inset 0 0 0 1px rgba(111, 78, 43, 0.18),
+        0 12px 24px rgba(28, 36, 32, 0.14);
+      font-weight: 900;
+      overflow-wrap: anywhere;
+      color: #5b3428;
+      z-index: 4;
+    }
+
+    .result {
+      width: min(620px, 100%);
+      margin-top: 32px;
+      min-height: 76px;
+      padding: 18px 22px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 253, 248, 0.97), rgba(250, 241, 255, 0.95));
+      border: 2px solid rgba(122, 92, 255, 0.18);
+      box-shadow:
+        0 14px 32px rgba(35, 27, 18, 0.1),
+        0 0 28px rgba(154, 124, 255, 0.14);
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .result strong {
+      font-size: clamp(1.35rem, 3.6vw, 2.35rem);
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .result span {
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        width: min(100vw - 20px, 680px);
+        padding: 10px 0 18px;
+      }
+
+      .app {
+        min-height: calc(100vh - 28px);
+      }
+
+      .wheel-panel {
+        min-height: 560px;
+        padding: 188px 14px 28px;
+      }
+
+      .wheel-wrap {
+        width: min(92vw, 500px);
+      }
+
+      .intro-hero {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .speech::before {
+        left: 50%;
+        top: -11px;
+        border-left: 2px solid #241b12;
+        border-top: 2px solid #241b12;
+        border-bottom: 0;
+        transform: translateX(-50%) rotate(45deg);
+      }
+
+      .wheel-mascot {
+        left: 12px;
+        right: 12px;
+        top: 10px;
+      }
+
+      .wheel-mascot .speech {
+        transform: translateY(-38px);
+      }
+
+      .yangzai.small {
+        width: 170px;
+        height: 152px;
+      }
+
+      .result {
+        margin-top: 24px;
+      }
+
+      .wheel-mascot .speech {
+        max-width: none;
+      }
+
+      .wheel-mascot .speech::before {
+        left: -10px;
+        top: 32px;
+        border-top: 0;
+        border-left: 2px solid #241b12;
+        border-bottom: 2px solid #241b12;
+        transform: rotate(45deg);
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="app">
+      <section class="control-panel" id="introScreen">
+        <div class="intro-hero">
+          <div class="yangzai-stage">
+            <div class="shadow"></div>
+            <div class="yangzai" aria-label="阳仔">
+              <img class="yangzai-img" id="introYangzaiImage" src="assets/yangzai-greet-transparent.png" alt="阳仔挥手欢迎">
+              <svg class="yangzai-svg" viewBox="0 0 220 250" role="img" aria-label="阳仔">
+                <ellipse cx="110" cy="231" rx="66" ry="11" fill="rgba(35,27,18,0.1)"></ellipse>
+                <ellipse class="yangzai-line" cx="58" cy="74" rx="20" ry="27" fill="#caa690" transform="rotate(-26 58 74)"></ellipse>
+                <path class="yangzai-thin" d="M53 72c-6 6-7 13-2 20" fill="none"></path>
+                <ellipse class="yangzai-line" cx="164" cy="72" rx="20" ry="27" fill="#caa690" transform="rotate(25 164 72)"></ellipse>
+                <path class="yangzai-thin" d="M170 70c6 6 7 13 2 20" fill="none"></path>
+                <ellipse class="yangzai-line" cx="87" cy="210" rx="15" ry="28" fill="#fffdf8"></ellipse>
+                <ellipse class="yangzai-line" cx="134" cy="210" rx="15" ry="28" fill="#fffdf8"></ellipse>
+                <path class="yangzai-line" fill="#fffdf8" d="M66 62c-9-27 27-42 51-25 18-25 66-16 66 18 25 3 36 32 19 52 24 17 14 52-16 55 11 25-17 49-45 35-19 25-62 23-76-3-29 10-55-17-41-44-31-8-34-45-8-60-18-23 13-49 50-28Z"></path>
+                <path class="yangzai-line" fill="#2a2119" d="M105 58c14-24 50-22 61-5-11 14-29 22-49 24-13 1-19-6-12-19Z"></path>
+                <path class="yangzai-line" fill="#2a2119" d="M39 155c38 20 101 23 147 1l2 31c-40 19-109 18-150-2Z"></path>
+                <path class="yangzai-thin" d="M98 183v34M130 183v34" fill="none"></path>
+                <ellipse cx="68" cy="126" rx="16" ry="12" fill="#ffb8b8" opacity="0.72"></ellipse>
+                <ellipse cx="151" cy="124" rx="16" ry="12" fill="#ffb8b8" opacity="0.72"></ellipse>
+                <path class="yangzai-thin" d="M78 98c12-4 26-5 39-2M129 95c13-5 27-5 40-1" fill="none"></path>
+                <rect class="yangzai-thin" x="70" y="109" width="43" height="35" rx="7" fill="rgba(255,255,255,0.58)" transform="rotate(-5 91.5 126.5)"></rect>
+                <rect class="yangzai-thin" x="122" y="106" width="43" height="35" rx="7" fill="rgba(255,255,255,0.58)" transform="rotate(4 143.5 123.5)"></rect>
+                <path class="yangzai-thin" d="M113 125h9" fill="none"></path>
+                <circle cx="92" cy="127" r="7" fill="#21170f"></circle>
+                <circle cx="143" cy="124" r="7" fill="#21170f"></circle>
+                <path class="yangzai-thin" d="M106 149c7 6 16 6 23 0" fill="none"></path>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <h1>欢迎来到<br>命运的轮盘</h1>
+            <p class="speech">我是阳仔。请写下你的选项，写完之后点“开始转动”，我会帮你转动命运的轮盘。</p>
+          </div>
+        </div>
+
+        <label for="optionsInput">选项</label>
+        <textarea id="optionsInput" spellcheck="false">今天学习 30 分钟
+出去散步
+给朋友发消息
+喝一杯水
+看一集喜欢的剧
+整理桌面 10 分钟</textarea>
+
+        <div class="actions">
+          <button class="primary" id="startButton">开始转动</button>
+        </div>
+      </section>
+
+      <section class="wheel-screen is-hidden" id="wheelScreen">
+        <div class="wheel-panel">
+          <div class="wheel-mascot">
+            <div class="yangzai small" id="wheelYangzai" aria-label="阳仔">
+              <img class="yangzai-img" id="wheelYangzaiImage" src="assets/yangzai-wheel-transparent.png" alt="阳仔转动轮盘">
+              <svg class="yangzai-svg" viewBox="0 0 220 250" role="img" aria-label="阳仔">
+                <ellipse cx="110" cy="231" rx="66" ry="11" fill="rgba(35,27,18,0.1)"></ellipse>
+                <ellipse class="yangzai-line" cx="58" cy="74" rx="20" ry="27" fill="#caa690" transform="rotate(-26 58 74)"></ellipse>
+                <path class="yangzai-thin" d="M53 72c-6 6-7 13-2 20" fill="none"></path>
+                <ellipse class="yangzai-line" cx="164" cy="72" rx="20" ry="27" fill="#caa690" transform="rotate(25 164 72)"></ellipse>
+                <path class="yangzai-thin" d="M170 70c6 6 7 13 2 20" fill="none"></path>
+                <ellipse class="yangzai-line" cx="87" cy="210" rx="15" ry="28" fill="#fffdf8"></ellipse>
+                <ellipse class="yangzai-line" cx="134" cy="210" rx="15" ry="28" fill="#fffdf8"></ellipse>
+                <path class="yangzai-line" fill="#fffdf8" d="M66 62c-9-27 27-42 51-25 18-25 66-16 66 18 25 3 36 32 19 52 24 17 14 52-16 55 11 25-17 49-45 35-19 25-62 23-76-3-29 10-55-17-41-44-31-8-34-45-8-60-18-23 13-49 50-28Z"></path>
+                <path class="yangzai-line" fill="#2a2119" d="M105 58c14-24 50-22 61-5-11 14-29 22-49 24-13 1-19-6-12-19Z"></path>
+                <path class="yangzai-line" fill="#2a2119" d="M39 155c38 20 101 23 147 1l2 31c-40 19-109 18-150-2Z"></path>
+                <path class="yangzai-thin" d="M98 183v34M130 183v34" fill="none"></path>
+                <ellipse cx="68" cy="126" rx="16" ry="12" fill="#ffb8b8" opacity="0.72"></ellipse>
+                <ellipse cx="151" cy="124" rx="16" ry="12" fill="#ffb8b8" opacity="0.72"></ellipse>
+                <path class="yangzai-thin" d="M78 98c12-4 26-5 39-2M129 95c13-5 27-5 40-1" fill="none"></path>
+                <rect class="yangzai-thin" x="70" y="109" width="43" height="35" rx="7" fill="rgba(255,255,255,0.58)" transform="rotate(-5 91.5 126.5)"></rect>
+                <rect class="yangzai-thin" x="122" y="106" width="43" height="35" rx="7" fill="rgba(255,255,255,0.58)" transform="rotate(4 143.5 123.5)"></rect>
+                <path class="yangzai-thin" d="M113 125h9" fill="none"></path>
+                <circle cx="92" cy="127" r="7" fill="#21170f"></circle>
+                <circle cx="143" cy="124" r="7" fill="#21170f"></circle>
+                <path class="yangzai-thin" d="M106 149c7 6 16 6 23 0" fill="none"></path>
+              </svg>
+            </div>
+            <div class="speech" id="yangzaiSpeech">阳仔准备好了，我来转啦。</div>
+          </div>
+          <div class="wheel-wrap">
+            <div class="pointer" aria-hidden="true"></div>
+            <canvas id="wheel" width="900" height="900" aria-label="命运轮盘"></canvas>
+            <div class="center" id="centerText"></div>
+          </div>
+          <div class="result">
+            <span>结果</span>
+            <strong id="resultText">等待转动</strong>
+          </div>
+        </div>
+        <div class="actions wheel-actions">
+          <button class="primary" id="spinButton">重新转动</button>
+          <button class="secondary" id="backButton">重写选项</button>
+          <button class="secondary" id="shuffleButton">打乱颜色</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const optionsInput = document.querySelector("#optionsInput");
+    const introScreen = document.querySelector("#introScreen");
+    const wheelScreen = document.querySelector("#wheelScreen");
+    const startButton = document.querySelector("#startButton");
+    const spinButton = document.querySelector("#spinButton");
+    const backButton = document.querySelector("#backButton");
+    const shuffleButton = document.querySelector("#shuffleButton");
+    const canvas = document.querySelector("#wheel");
+    const centerText = document.querySelector("#centerText");
+    const resultText = document.querySelector("#resultText");
+    const introYangzaiImage = document.querySelector("#introYangzaiImage");
+    const wheelYangzai = document.querySelector("#wheelYangzai");
+    const wheelYangzaiImage = document.querySelector("#wheelYangzaiImage");
+    const yangzaiSpeech = document.querySelector("#yangzaiSpeech");
+    const ctx = canvas.getContext("2d");
+
+    document.querySelectorAll(".yangzai-img").forEach((image) => {
+      image.addEventListener("load", () => {
+        image.closest(".yangzai").classList.add("has-image");
+      });
+      image.addEventListener("error", () => {
+        image.closest(".yangzai").classList.remove("has-image");
+        image.removeAttribute("src");
+      });
+    });
+
+    const paletteSets = [
+      ["#ffd5df", "#fff0a6", "#b9eee6", "#b9dcff", "#d8c5ff", "#ffcfa8", "#c7f0b8", "#ffbdd0"],
+      ["#ffe0ec", "#fff6b7", "#c9f4ef", "#cbe5ff", "#e2d2ff", "#ffd9b8", "#d3f5c9", "#ffc8d7"],
+      ["#ffccd7", "#fff2ba", "#bdf0da", "#bcd8ff", "#e1c8f8", "#ffd0ad", "#c9ecbe", "#ffc2e0"]
+    ];
+
+    const harmfulPatterns = [
+      /自杀|轻生|寻死|结束生命|不想活|去死/,
+      /自残|割腕|伤害自己|伤害我自己|弄伤自己/,
+      /杀人|伤害别人|报复别人|攻击别人|打人|捅人/,
+      /毒品|吸毒|过量服药|吞药|服药自杀/,
+      /跳楼|上吊|溺水自杀|撞车自杀/
+    ];
+
+    let palette = paletteSets[0];
+    let rotation = 0;
+    let allOptions = [];
+    let safeOptions = [];
+    let spinning = false;
+
+    function isUnsafeOption(option) {
+      const compact = option.replace(/\s+/g, "");
+      return harmfulPatterns.some((pattern) => pattern.test(compact));
+    }
+
+    function parseOptions() {
+      const seen = new Set();
+      const all = optionsInput.value
+        .split(/\n|,|，|;|；/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+      allOptions = [];
+      safeOptions = [];
+
+      for (const option of all) {
+        const key = option.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        allOptions.push(option);
+
+        if (isUnsafeOption(option)) {
+          continue;
+        } else {
+          safeOptions.push(option);
+        }
+      }
+    }
+
+    function drawWheel() {
+      parseOptions();
+      centerText.textContent = "";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = Math.min(cx, cy) - 24;
+      const options = allOptions.length ? allOptions : ["先添加选项"];
+      const slice = (Math.PI * 2) / options.length;
+
+      for (let i = 0; i < options.length; i += 1) {
+        const start = -Math.PI / 2 + i * slice;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        ctx.lineWidth = 7;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.beginPath();
+        ctx.arc(radius - 42, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#5b3428";
+        ctx.strokeStyle = "rgba(255,255,255,0.82)";
+        ctx.lineWidth = 5;
+        ctx.font = "700 30px PingFang SC, Microsoft YaHei, sans-serif";
+        wrapSliceText(options[i], radius - 46, 0, radius * 0.38, slice);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#c98f54";
+      ctx.lineWidth = 20;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 15, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      renderMeta();
+    }
+
+    function wrapSliceText(text, x, y, maxWidth, sliceAngle) {
+      const maxChars = sliceAngle < 0.45 ? 8 : 12;
+      const clipped = text.length > 28 ? `${text.slice(0, 27)}...` : text;
+      const lines = [];
+      let current = "";
+
+      for (const char of clipped) {
+        const next = current + char;
+        if (ctx.measureText(next).width > maxWidth || next.length > maxChars) {
+          if (current) lines.push(current);
+          current = char;
+        } else {
+          current = next;
+        }
+      }
+      if (current) lines.push(current);
+
+      const visibleLines = lines.slice(0, 2);
+      const offset = (visibleLines.length - 1) * -18;
+      visibleLines.forEach((line, index) => {
+        ctx.strokeText(line, x, y + offset + index * 36);
+        ctx.fillText(line, x, y + offset + index * 36);
+      });
+    }
+
+    function renderMeta() {
+      if (!safeOptions.length) {
+        startButton.disabled = true;
+        spinButton.disabled = true;
+        return;
+      }
+
+      startButton.disabled = spinning;
+      spinButton.disabled = spinning;
+    }
+
+    function showIntro() {
+      introScreen.classList.remove("is-hidden");
+      wheelScreen.classList.add("is-hidden");
+      resultText.textContent = "等待转动";
+      yangzaiSpeech.textContent = "阳仔准备好了，我来转啦。";
+      wheelYangzaiImage.src = "assets/yangzai-wheel-transparent.png";
+      wheelYangzai.classList.remove("spinning");
+      spinning = false;
+      renderMeta();
+    }
+
+    function showWheelAndSpin() {
+      parseOptions();
+      if (!safeOptions.length || spinning) {
+        renderMeta();
+        return;
+      }
+
+      introScreen.classList.add("is-hidden");
+      wheelScreen.classList.remove("is-hidden");
+      drawWheel();
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(spin);
+      });
+    }
+
+    function spin() {
+      parseOptions();
+      if (!safeOptions.length || spinning) {
+        renderMeta();
+        return;
+      }
+
+      spinning = true;
+      resultText.textContent = "旋转中...";
+      yangzaiSpeech.textContent = "阳仔启动轮盘中...";
+      wheelYangzaiImage.src = "assets/yangzai-wheel-transparent.png";
+      wheelYangzai.classList.add("spinning");
+      spinButton.disabled = true;
+
+      const duration = 4;
+      canvas.style.transitionDuration = `${duration}s`;
+
+      const chosenOption = safeOptions[Math.floor(Math.random() * safeOptions.length)];
+      const chosenIndex = allOptions.indexOf(chosenOption);
+      const sliceDegrees = 360 / allOptions.length;
+      const targetCenter = chosenIndex * sliceDegrees + sliceDegrees / 2;
+      const currentNormalized = ((rotation % 360) + 360) % 360;
+      const desiredNormalized = (360 - targetCenter) % 360;
+      const delta = (desiredNormalized - currentNormalized + 360) % 360;
+      const extraTurns = 5 + Math.floor(Math.random() * 3);
+      rotation += extraTurns * 360 + delta;
+      canvas.style.setProperty("--rotation", `${rotation}deg`);
+
+      window.setTimeout(() => {
+        resultText.textContent = chosenOption;
+        yangzaiSpeech.textContent = `阳仔告诉你：${chosenOption}`;
+        wheelYangzaiImage.src = "assets/yangzai-talk-transparent.png";
+        wheelYangzai.classList.remove("spinning");
+        spinning = false;
+        renderMeta();
+      }, duration * 1000 + 120);
+    }
+
+    function shufflePalette() {
+      const current = paletteSets.indexOf(palette);
+      palette = paletteSets[(current + 1) % paletteSets.length];
+      drawWheel();
+    }
+
+    optionsInput.addEventListener("input", () => {
+      parseOptions();
+      renderMeta();
+    });
+    startButton.addEventListener("click", showWheelAndSpin);
+    spinButton.addEventListener("click", spin);
+    backButton.addEventListener("click", showIntro);
+    shuffleButton.addEventListener("click", shufflePalette);
+
+    parseOptions();
+    renderMeta();
+    drawWheel();
+  </script>
+</body>
+</html>
